@@ -1,0 +1,9 @@
+node_modules
+.next
+.data
+.env
+.env.*
+.git
+credenciais-gestao.txt
+README.md
+AGENTS.md
