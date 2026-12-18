@@ -1,79 +1,55 @@
 import Link from "next/link";
-import Coracao from "@/components/Coracao";
-import FolhaSaber from "@/components/FolhaSaber";
-import { Topo } from "@/components/Topo";
-import { diaExtenso, diaNumero } from "@/lib/format";
-import { infoPublica } from "@/lib/regras";
-import { dbVazio, lerDb } from "@/lib/store";
-import { CARONAS_ATIVAS, CIDADE_DE_SAIDA, TITULO_DA_HOME } from "@/lib/campanha";
+import BotaoCarona from "@/components/publico/BotaoCarona";
+import BotaoDoar from "@/components/publico/BotaoDoar";
+import Coracao from "@/components/publico/Coracao";
+import SaibaMais from "@/components/publico/SaibaMais";
+import { infoPublica } from "@/lib/publico";
+import { curta } from "@/lib/util";
+import { campanha } from "@/campanha.config";
+import { CARONAS_ATIVAS, DOACAO, LOCAL_NOME, MARCA, O_PACIENTE_MAIUSCULO } from "@/lib/campanha";
 
-// A página é regenerada no máximo a cada 30 s, e na hora quando alguém se cadastra ou a gestão salva algo.
-export const revalidate = 30;
+export const dynamic = "force-dynamic";
 
-async function carregar() {
-  try {
-    return infoPublica(await lerDb());
-  } catch (e) {
-    console.error("home: não foi possível ler os dados", e);
-    return infoPublica(dbVazio());
-  }
-}
-
-export default async function Pagina() {
-  const info = await carregar();
+export default async function Inicio() {
+  const info = await infoPublica();
   const proximo = info.dias.find((d) => !d.cheio);
-  const faltam = proximo && proximo.meta > 0 ? Math.max(0, proximo.meta - proximo.marcados) : 0;
-  const meta = info.dias.find((d) => d.meta > 0)?.meta ?? 0;
-
+  const faltam = proximo ? Math.max(0, proximo.meta - proximo.marcados) : 0;
   return (
-    <main className="m-pagina m-home">
-      <Topo />
+    <main className="app inicio">
+      <header className="app-topo">
+        <span className="marca">
+          <i aria-hidden="true" /> {MARCA}
+        </span>
+      </header>
 
-      <Coracao />
-
-      <div className="m-home-texto">
-        <h1 className="m-titulo">{TITULO_DA_HOME}</h1>
-        <p className="m-ajuda">
-          Doe no {info.local || "hemocentro"}
-          {meta > 0 ? `. A meta é ter ${meta} doadores por dia` : ""}.
-        </p>
-      </div>
-
-      <p className="m-etiqueta">
-        {proximo ? (
-          <>
-            Próximo dia aberto: <b>{diaExtenso(proximo.data)}</b>
-            {faltam > 0 ? ` · faltam ${faltam} ${faltam === 1 ? "doador" : "doadores"}` : ` · ${diaNumero(proximo.data)} tem vaga`}
-          </>
-        ) : (
-          "Todos os dias já bateram a meta. Entre na lista de reserva."
+      <section className="inicio-heroi">
+        <Coracao />
+        <h1>
+          {O_PACIENTE_MAIUSCULO} precisa de <em>{DOACAO}</em> todos os dias.
+        </h1>
+        <p>Doe no {LOCAL_NOME}. A meta é {info.dias[0]?.meta ?? campanha.metaPorDia} doadores por dia.</p>
+        {proximo && (
+          <p className="inicio-proximo">
+            <span className="ponto" aria-hidden="true" />
+            <span>
+              Próximo dia: <b>{curta(proximo.data)}</b> · {faltam > 0 ? `faltam ${faltam}` : "tem vaga"}
+            </span>
+          </p>
         )}
-      </p>
+      </section>
 
-      <nav className="m-home-acoes" aria-label="O que você quer fazer">
-        <Link className="m-botao m-botao-grande" href="/doar">
-          Doar
-        </Link>
-        {CARONAS_ATIVAS ? (
-          <div className="m-duplo">
-            <Link className="m-botao m-botao-claro m-botao-duplo" href="/minha">
-              <b>Minha doação</b>
-              <small>dia marcado e carona</small>
-            </Link>
-            <Link className="m-botao m-botao-claro m-botao-duplo" href="/carona">
-              <b>Quero dar carona</b>
-              <small>saída de {CIDADE_DE_SAIDA}</small>
-            </Link>
-          </div>
-        ) : (
-          <Link className="m-botao m-botao-claro m-botao-duplo" href="/minha">
+      <nav className="inicio-acoes" aria-label="O que você quer fazer">
+        <BotaoDoar />
+        <div className="inicio-secundarias">
+          <Link href="/minha" className="botao-sec">
             <b>Minha doação</b>
-            <small>ver ou mudar o dia marcado</small>
+            <small>Ver ou mudar meu dia</small>
           </Link>
-        )}
+          {CARONAS_ATIVAS && <BotaoCarona />}
+        </div>
       </nav>
 
-      <FolhaSaber info={info} />
+      <SaibaMais info={info} />
     </main>
   );
 }

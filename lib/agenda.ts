@@ -1,52 +1,105 @@
-/** Arquivo de agenda (.ics) de um evento de dia inteiro. Roda no navegador. */
-import { NOME_DO_SITE } from "./campanha";
+import { NOME_PACIENTE, SAIDA_PADRAO, normalizarHora, pontoCurto } from "./util";
+import { CIDADE_DE_SAIDA, DOACAO, MARCA, O_PACIENTE } from "./campanha";
 
-const esc = (t: string) => t.replace(/\\/g, "\\\\").replace(/;/g, "\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+// 12.45: arquivo .ics e links diretos para a agenda do Google e do Outlook/Hotmail.
+// 12.51: um só evento (eventoDoacao) para a confirmação do cadastro e a "Minha doação",
+// com a mesma hora e duração nos três formatos. O .ics vai em UTC (sem depender de VTIMEZONE).
+export interface Evento {
+  data: string; // AAAA-MM-DD
+  hora: string; // "14:30"
+  horas?: number;
+  titulo: string;
+  local: string;
+  descricao: string;
+}
 
-const dobrar = (linha: string) => {
-  // linhas de .ics passam de 75 caracteres em continuação (começam com espaço)
-  const partes: string[] = [];
-  let resto = linha;
-  while (resto.length > 74) {
-    partes.push(resto.slice(0, 74));
-    resto = " " + resto.slice(74);
-  }
-  partes.push(resto);
-  return partes.join("\r\n");
-};
+const DURACAO = 4; // horas: ida, doação (~2h) e volta
+const FUSO = -3; // Brasília, sem horário de verão desde 2019
 
-export function gerarIcs(e: { data: string; titulo: string; local: string; descricao: string; id: string }): string {
-  const ymd = e.data.replace(/-/g, "");
-  const seguinte = new Date(Date.parse(e.data) + 86_400_000).toISOString().slice(0, 10).replace(/-/g, "");
-  const agora = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
-  return [
+// "14h30", "14h" ou "14:30" → "14:30"; "" se não for hora.
+function horaHHMM(v?: string) {
+  const h = normalizarHora(v ?? "");
+  if (!h) return "";
+  const [hh, mm] = h.split("h");
+  return `${hh.padStart(2, "0")}:${(mm || "00").padStart(2, "0")}`;
+}
+
+export function eventoDoacao(o: {
+  data: string;
+  carona: boolean; // precisa de carona ou leva gente: sai da cidade de saída
+  hora?: string; // hora de saída já conhecida (do motorista ou da carona fechada)
+  local: string;
+  endereco: string;
+  ponto: string;
+  motorista?: string; // "Nome · (11) 9…"
+}): Evento {
+  const hora = horaHHMM(o.hora) || (o.carona ? horaHHMM(SAIDA_PADRAO) : "14:00");
+  return {
+    data: o.data,
+    hora,
+    titulo: `Doação de ${DOACAO} para ${O_PACIENTE}`,
+    local: o.carona ? `Saída: ${o.ponto}` : `${o.local}, ${o.endereco}`,
+    descricao: [
+      o.carona ? `Saída de ${CIDADE_DE_SAIDA} (${pontoCurto(o.ponto)}). Destino: ${o.local}, ${o.endereco}.` : "",
+      o.motorista ? `Motorista: ${o.motorista}.` : "",
+      `Na recepção, diga que a doação é para ${NOME_PACIENTE}.`,
+    ]
+      .filter(Boolean)
+      .join("\n"),
+  };
+}
+
+// Início e fim no horário de Brasília (AAAA-MM-DDTHH:MM:00) e em UTC (AAAAMMDDTHHMMSSZ).
+function horario(e: Evento) {
+  const [y, mo, d] = e.data.split("-").map(Number);
+  const [h, m] = e.hora.split(":").map(Number);
+  const ini = new Date(Date.UTC(y, mo - 1, d, h - FUSO, m));
+  const fim = new Date(ini.getTime() + (e.horas ?? DURACAO) * 3600_000);
+  const local = (t: Date) => new Date(t.getTime() + FUSO * 3600_000).toISOString().slice(0, 19);
+  const utc = (t: Date) => t.toISOString().slice(0, 19).replace(/[-:]/g, "") + "Z";
+  return { ini: local(ini), fim: local(fim), iniUtc: utc(ini), fimUtc: utc(fim) };
+}
+
+export function arquivoAgenda(e: Evento) {
+  const { iniUtc, fimUtc } = horario(e);
+  const esc = (s: string) => s.replace(/[\\,;]/g, (c) => `\\${c}`).replace(/\n/g, "\\n");
+  const ics = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    `PRODID:-//${NOME_DO_SITE.normalize("NFD").replace(/[\u0300-\u036f]/g, "")}//PT`,
-    "CALSCALE:GREGORIAN",
+    `PRODID:-//${MARCA}//PT-BR`,
     "BEGIN:VEVENT",
-    `UID:${e.id}@ajuda-template`,
-    `DTSTAMP:${agora}`,
-    `DTSTART;VALUE=DATE:${ymd}`,
-    `DTEND;VALUE=DATE:${seguinte}`,
+    `UID:doacao-${e.data.replace(/-/g, "")}@ajuda`,
+    `DTSTAMP:${new Date().toISOString().slice(0, 19).replace(/[-:]/g, "")}Z`,
+    `DTSTART:${iniUtc}`,
+    `DTEND:${fimUtc}`,
     `SUMMARY:${esc(e.titulo)}`,
     `LOCATION:${esc(e.local)}`,
     `DESCRIPTION:${esc(e.descricao)}`,
+    "BEGIN:VALARM",
+    "TRIGGER:-P1D",
+    "ACTION:DISPLAY",
+    `DESCRIPTION:Amanhã: doação de ${DOACAO} para ${O_PACIENTE}`,
+    "END:VALARM",
     "END:VEVENT",
     "END:VCALENDAR",
-  ]
-    .map(dobrar)
-    .join("\r\n");
+  ].join("\r\n");
+  return `data:text/calendar;charset=utf-8,${encodeURIComponent(ics)}`;
 }
 
-/** Baixa o arquivo; no celular abre a agenda para a pessoa salvar o evento. */
-export function baixarIcs(nomeArquivo: string, conteudo: string) {
-  const url = URL.createObjectURL(new Blob([conteudo], { type: "text/calendar;charset=utf-8" }));
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = nomeArquivo;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+export function linkGoogle(e: Evento) {
+  const { ini, fim } = horario(e);
+  const q = new URLSearchParams({
+    action: "TEMPLATE",
+    text: e.titulo,
+    dates: `${ini.replace(/[-:]/g, "")}/${fim.replace(/[-:]/g, "")}`,
+    ctz: "America/Sao_Paulo",
+    details: e.descricao,
+    location: e.local,
+  });
+  return `https://calendar.google.com/calendar/render?${q}`;
+}
+export function linkOutlook(e: Evento) {
+  const { ini, fim } = horario(e);
+  const q = new URLSearchParams({ path: "/calendar/action/compose", rru: "addevent", subject: e.titulo, startdt: `${ini}-03:00`, enddt: `${fim}-03:00`, body: e.descricao, location: e.local });
+  return `https://outlook.live.com/calendar/0/deeplink/compose?${q}`;
 }

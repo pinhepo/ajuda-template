@@ -1,39 +1,43 @@
-import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
-import { usuarioDaSessao } from "@/lib/auth";
-import { ErroDeUso, aplicarAcao } from "@/lib/regras";
-import { lerDb, mudarDb } from "@/lib/store";
-import type { Acao } from "@/lib/types";
+import { alterarDbComHistorico, lerDb } from "@/lib/db";
+import { ACOES_DESTRUTIVAS, aplicarAcao, TIPOS_ACAO } from "./acoes";
+import { descreverAcao } from "./descrever";
+import { copiaAutomatica, ErroGestao, exigirUsuario, naoAutorizado, respostaErro, semCache } from "../_servidor";
 
 export const dynamic = "force-dynamic";
 
-const negado = () => NextResponse.json({ erro: "Sessão expirada. Entre de novo." }, { status: 401 });
-
+/** Atualizar: devolve o banco inteiro. */
 export async function GET() {
-  if (!(await usuarioDaSessao())) return negado();
-  try {
-    return NextResponse.json({ db: await lerDb() });
-  } catch (e) {
-    console.error("gestao.ler", e);
-    return NextResponse.json({ erro: "Não deu para carregar os dados." }, { status: 500 });
-  }
+  if (!(await exigirUsuario())) return naoAutorizado();
+  return NextResponse.json({ db: await lerDb() }, { headers: semCache });
 }
 
+/** Sem corpo = atualizar; com { tipo, ... } = aplica a ação e devolve { db }. */
 export async function POST(req: Request) {
-  if (!(await usuarioDaSessao())) return negado();
-  const acao = (await req.json().catch(() => null)) as Acao | null;
-  if (!acao || typeof acao.tipo !== "string") {
-    return NextResponse.json({ erro: "Ação inválida." }, { status: 400 });
-  }
+  const usuario = await exigirUsuario();
+  if (!usuario) return naoAutorizado();
   try {
-    // antes de remover alguém ou mudar a configuração, guarda uma cópia (no máximo uma a cada 10 minutos)
-    const copia = acao.tipo === "pessoa.remover" ? "remover" : acao.tipo === "config.salvar" ? "config" : undefined;
-    const { db } = await mudarDb((db) => aplicarAcao(db, acao), { copia });
-    revalidatePath("/");
-    return NextResponse.json({ db });
+    const bruto = await req.text();
+    if (!bruto.trim()) return NextResponse.json({ db: await lerDb() }, { headers: semCache });
+    let corpo: unknown;
+    try {
+      corpo = JSON.parse(bruto);
+    } catch {
+      throw new ErroGestao("Pedido inválido.");
+    }
+    if (!corpo || typeof corpo !== "object" || Array.isArray(corpo)) throw new ErroGestao("Pedido inválido.");
+    const c = corpo as Record<string, unknown>;
+    if (!TIPOS_ACAO.includes(c.tipo as (typeof TIPOS_ACAO)[number])) throw new ErroGestao("Ação desconhecida.");
+    const tipo = c.tipo as string;
+    await copiaAutomatica(tipo in ACOES_DESTRUTIVAS, ACOES_DESTRUTIVAS[tipo] ?? "alterar pelo painel");
+    const { db, resultado, entrada } = await alterarDbComHistorico((d) => aplicarAcao(d, c), {
+      usuario,
+      tipo,
+      descrever: (antes, depois) => descreverAcao(antes, depois, c),
+    });
+    // `feito`: o balão "Desfazer" da gestão (12.44).
+    return NextResponse.json({ db, ...(resultado ?? {}), feito: entrada ? { id: entrada.id, texto: entrada.texto } : null }, { headers: semCache });
   } catch (e) {
-    if (e instanceof ErroDeUso) return NextResponse.json({ erro: e.message }, { status: 400 });
-    console.error("gestao.acao", e);
-    return NextResponse.json({ erro: "Não deu para salvar agora. Tente de novo." }, { status: 500 });
+    return respostaErro(e);
   }
 }

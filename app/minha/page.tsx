@@ -1,22 +1,18 @@
-import type { Metadata } from "next";
-import MinhaDoacaoApp from "@/components/MinhaDoacaoApp";
-import { Topo } from "@/components/Topo";
-import { dbVazio, lerDb } from "@/lib/store";
-import { NOME_DO_SITE } from "@/lib/campanha";
+import MinhaDoacao from "@/components/publico/MinhaDoacao";
+import { lerDb } from "@/lib/db";
+import { montarVisao } from "@/lib/minha";
+import { infoPublica } from "@/lib/publico";
+import { whatsappDaSessao } from "@/lib/sessao";
+import { hojeSP } from "@/lib/util";
+import { MARCA } from "@/lib/campanha";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = {
-  title: `Minha doação · ${NOME_DO_SITE}`,
-  robots: { index: false, follow: false },
-  referrer: "no-referrer",
-};
+export const metadata = { title: `Minha doação · ${MARCA}` };
 
-export default async function Pagina() {
-  const db = await lerDb().catch(() => dbVazio());
-  return (
-    <main className="m-pagina">
-      <Topo />
-      <MinhaDoacaoApp whatsappOrganizacao={db.config.whatsappOrganizacao ?? ""} />
-    </main>
-  );
+export default async function Minha({ searchParams }: { searchParams: Promise<{ link?: string }> }) {
+  const { link } = await searchParams;
+  const w = await whatsappDaSessao();
+  const visao = w ? montarVisao(await lerDb(), w, hojeSP()) : null;
+  const info = await infoPublica();
+  return <MinhaDoacao inicial={visao} info={info} linkInvalido={link === "invalido"} />;
 }

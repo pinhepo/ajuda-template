@@ -29,13 +29,13 @@ export const campanha = {
     nome: "Maria",
     /** Sobrenome (pode deixar "" se preferir não mostrar). */
     sobrenome: "Silva",
-    /** "o" se for homem ("o Lucas"), "a" se for mulher ("a Maria"). */
+    /** "o" se for homem ("o Pedro"), "a" se for mulher ("a Maria"). */
     artigo: "a",
   },
 
   /**
    * Nome do site (aparece no topo e na aba do navegador).
-   * Deixe "" para o site montar sozinho, por exemplo: "Operação Ajuda a Maria".
+   * Deixe "" para o site montar sozinho, por exemplo: "Ajude a Maria".
    */
   nomeDoSite: "",
 
@@ -48,8 +48,12 @@ export const campanha = {
    */
   tituloDaHome: "",
 
-  /** A palavra que aparece escrita no coração 3D da página inicial (até 4 letras fica melhor). */
-  palavraDoCoracao: "DOE",
+  /**
+   * Endereço público do site, sem barra no fim (ex.: "https://ajudemaria.com.br").
+   * Pode deixar "": na Vercel o site usa sozinho o endereço do projeto (termina em .vercel.app).
+   * Preencha quando você ligar um domínio próprio. Aparece nas imagens para compartilhar e nos links das mensagens.
+   */
+  siteUrl: "",
 
   // ----------------------------------------------------------
   // 2. ONDE SE DOA
@@ -65,7 +69,7 @@ export const campanha = {
     horario: "Segunda a sexta, das 8h às 16h. Confirme o horário por telefone antes de ir. Fim de semana não tem coleta.",
     /** Telefone/e-mail do hemocentro, para quem tiver dúvida de saúde. */
     contato: "(00) 0000-0000",
-    /** O que o doador deve falar na recepção. Deixe "" se não houver nada de especial. */
+    /** O que o doador deve falar na recepção. Deixe "" se não houver nada de especial. (Dá para mudar depois na gestão.) */
     recepcao: "Avise que a doação é para a Maria Silva.",
   },
 
@@ -80,8 +84,13 @@ export const campanha = {
     ativas: true,
     /** Cidade de onde saem os carros. */
     cidadeDeSaida: "Cidade Vizinha",
-    /** Horário combinado de saída (vale para todos os carros, a gestão pode ajustar um por um). */
-    saida: "entre 14h e 15h",
+    /** Horário sugerido de saída dos carros, no formato "14h30". A gestão pode ajustar um carro por vez. */
+    saida: "14h30",
+    /**
+     * Ponto de encontro das caronas. O que vem ANTES dos dois-pontos é o nome curto (usado nas frases:
+     * "saída da Praça Central"); depois dos dois-pontos, o endereço. Dá para mudar depois em Gestão → Configurações.
+     */
+    pontoDeEncontro: "Praça Central: em frente à prefeitura, Rua Exemplo, 100, Centro",
   },
 
   // ----------------------------------------------------------
@@ -97,8 +106,6 @@ export const campanha = {
   semColeta: ["2027-04-02"],
   /** Quantas pessoas vocês querem por dia. Quando bate esse número, o dia fecha para novos cadastros. */
   metaPorDia: 10,
-  /** Máximo que a organização aceita encaixar manualmente num dia (0 = sem limite). */
-  maximoPorDia: 15,
 
   // ----------------------------------------------------------
   // 5. CONTATO DA ORGANIZAÇÃO

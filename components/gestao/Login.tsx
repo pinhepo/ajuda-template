@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { NOME_DO_SITE } from "@/lib/campanha";
+import { useState, type FormEvent } from "react";
+import { MARCA } from "@/lib/campanha";
 
 export default function Login() {
   const [usuario, setUsuario] = useState("");
@@ -9,7 +9,7 @@ export default function Login() {
   const [erro, setErro] = useState("");
   const [enviando, setEnviando] = useState(false);
 
-  const entrar = async (e: React.FormEvent) => {
+  async function entrar(e: FormEvent) {
     e.preventDefault();
     setErro("");
     setEnviando(true);
@@ -26,13 +26,13 @@ export default function Login() {
       setErro("Sem conexão. Tente de novo.");
     }
     setEnviando(false);
-  };
+  }
 
   return (
     <main className="g-login">
       <form className="ticket g-login-caixa" onSubmit={entrar}>
         <header>
-          <strong>{NOME_DO_SITE}</strong>
+          <strong>{MARCA}</strong>
           <span>Acesso restrito</span>
         </header>
         <h1>Entrar</h1>
@@ -51,7 +51,13 @@ export default function Login() {
         </label>
         <label className="campo">
           <span>Senha</span>
-          <input type="password" value={senha} onChange={(e) => setSenha(e.target.value)} autoComplete="current-password" required />
+          <input
+            type="password"
+            value={senha}
+            onChange={(e) => setSenha(e.target.value)}
+            autoComplete="current-password"
+            required
+          />
         </label>
         {erro && (
           <p className="erro" role="alert">
