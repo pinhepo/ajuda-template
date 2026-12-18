@@ -30,6 +30,7 @@ export interface Config {
   assinatura?: string; // nome que assina as mensagens de WhatsApp (ex.: "João")
   modeloMotorista?: string; // texto padrão de "Avisar motorista" (com [NOME], [PASSAGEIROS]…)
   modeloPassageiro?: string; // texto padrão de "Avisar passageiros" (com [NOME], [MOTORISTA], [CONTATO]…)
+  zap?: ConfigZap; // WhatsApp oficial: o que sai sozinho
   modeloCadastro?: string; // texto padrão da confirmação do cadastro novo (com [NOME], [DIA]…)
   modeloDoador?: string; // texto padrão do aviso do dia da doação (com [NOME], [CHECKLIST]…)
   checklistDoacao?: string; // itens do checklist do aviso, um por linha (vazio = o padrão do código)
@@ -74,6 +75,35 @@ export interface Veiculo {
   /** Modelo e cor, ex.: "Gol prata". */
   modelo: string;
   placa: string;
+}
+
+/** Uma mensagem automática enviada pela API oficial do WhatsApp. */
+export interface MensagemZap {
+  /** Id da mensagem na Meta (wamid…): é por ele que o webhook atualiza o estado. */
+  id: string;
+  /** Nome do modelo aprovado (ex.: cadastro_doador). */
+  modelo: string;
+  em: string;
+  estado: "enviada" | "entregue" | "lida" | "falhou";
+  erro?: string;
+  /** Dia a que a mensagem se refere (lembrete). */
+  dia?: string;
+}
+
+/** Resposta recebida pelo número da campanha. */
+export interface RespostaZap {
+  id: string;
+  em: string;
+  texto: string;
+  lida?: boolean;
+}
+
+/** Liga e desliga o envio automático (só vale se as chaves da Meta estiverem na Vercel). */
+export interface ConfigZap {
+  /** Confirmação do cadastro logo depois que a pessoa se cadastra. */
+  cadastro: boolean;
+  /** Lembrete na véspera da doação (roda uma vez por dia no fim da tarde). */
+  lembrete: boolean;
 }
 
 export interface Pessoa {
@@ -127,6 +157,12 @@ export interface Pessoa {
   avisoDoacao?: Record<string, string>;
   /** Quando a gestão abriu a mensagem de confirmação do cadastro no WhatsApp (some da fila "Confirmar cadastros novos"). */
   avisoCadastro?: string;
+  /** WhatsApp oficial (automático): o que foi enviado a esta pessoa e em que pé está (enviada, entregue, lida, falhou). */
+  mensagens?: MensagemZap[];
+  /** WhatsApp oficial: respostas que a pessoa mandou para o número da campanha. */
+  respostas?: RespostaZap[];
+  /** Pediu para parar de receber mensagens automáticas (respondeu “parar”). */
+  semZap?: boolean;
   /** O que aconteceu com o cadastro (mudanças pelo site, carona que caiu…). Fica fora da observação. */
   historico?: EventoHistorico[];
   origem: string;

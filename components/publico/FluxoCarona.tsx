@@ -205,6 +205,7 @@ export default function FluxoCarona({ info }: { info: InfoPublica }) {
         <button type="submit" className="botao" disabled={enviando}>
           {atual === "perfil" ? (enviando ? "Enviando…" : "Oferecer carona") : "Continuar"} <span aria-hidden="true">→</span>
         </button>
+        {atual === "perfil" && <p className="nota centro">Ao confirmar, você aceita receber mensagens da organização no WhatsApp sobre a carona (para parar, responda “parar”).</p>}
         {atual === "perfil" && !perfil.foto && !perfil.modelo.trim() && !perfil.placa.trim() && (
           <p className="nota centro">Dá para pôr depois, em “Minha doação”.</p>
         )}

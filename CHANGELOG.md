@@ -1,5 +1,13 @@
 # Novidades do modelo
 
+## 2.1 (dezembro de 2026)
+
+- **WhatsApp oficial (opcional e desligado por padrão):** confirmação do cadastro e lembrete da véspera automáticos pela
+  API da Meta, com seis modelos de mensagem prontos (um script cria todos de uma vez), respostas e estado das mensagens
+  (entregue, lida, falhou) no painel, e "parar" para quem não quer receber. Quem falhar continua na fila manual.
+  Guia: [`docs/WHATSAPP-OFICIAL.md`](docs/WHATSAPP-OFICIAL.md).
+- Os formulários de cadastro avisam que a pessoa vai receber mensagens da organização no WhatsApp.
+
 ## 2.0 (dezembro de 2026)
 
 Esta versão traz para o modelo tudo o que a campanha original aprendeu na prática.

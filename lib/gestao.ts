@@ -410,7 +410,7 @@ export type TipoCadastro = "doador" | "reserva" | "motorista";
 export const tipoCadastro = (p: Pessoa): TipoCadastro => (p.soMotorista ? "motorista" : p.diaMarcado ? "doador" : "reserva");
 
 /** Dias que o motorista ainda pode levar gente (a partir de hoje). */
-function diasDoMotorista(db: Db, p: Pessoa, hoje: string) {
+export function diasDoMotorista(db: Db, p: Pessoa, hoje: string) {
   const ids = new Set([...p.diasDirige, ...podeDirigir(p)]);
   return db.config.dias.filter((d) => ids.has(d.id) && d.data >= hoje);
 }
@@ -499,7 +499,7 @@ export function mensagemMotorista(db: Db, c: Carro, dia: Dia, usuario: string): 
     .trim();
 }
 
-function urlDoSite() {
+export function urlDoSite() {
   const env = process.env.NEXT_PUBLIC_SITE_URL;
   if (env) return env.replace(/\/+$/, "");
   if (typeof window !== "undefined") return window.location.origin;
@@ -752,6 +752,8 @@ export type Acao =
   | { tipo: "pessoa.link"; id: string }
   | { tipo: "aviso.doacao"; diaId: string; ids: string[]; por: string }
   | { tipo: "aviso.cadastro"; ids: string[] }
+  | { tipo: "zap.config"; cadastro: boolean; lembrete: boolean }
+  | { tipo: "zap.lida"; ids: string[] }
   | { tipo: "responsavel.salvar"; responsavel: { id?: string; nome: string; whatsapp: string } }
   | { tipo: "responsavel.remover"; id: string }
   | { tipo: "doador.adicionar"; nomes: string[]; data?: string }

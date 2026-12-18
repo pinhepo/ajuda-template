@@ -8,6 +8,7 @@ import { ddmm, diaDaSemana } from "@/lib/util";
 import { BotaoPassados, Icone, Legenda } from "./comum";
 import ConfirmarCadastros from "./ConfirmarCadastros";
 import { ehMotorista } from "./Motoristas";
+import { RespostasZap } from "./zap";
 import type { Agir } from "./comum";
 
 export default function VisaoGeral({
@@ -42,6 +43,7 @@ export default function VisaoGeral({
 
   return (
     <>
+      <RespostasZap db={db} agir={agir} />
       {novos > 0 && (
         <div className="g-novos-cad" role="status">
           <span>

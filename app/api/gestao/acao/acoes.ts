@@ -244,6 +244,8 @@ export const TIPOS_ACAO = [
   "pessoa.link",
   "aviso.doacao",
   "aviso.cadastro",
+  "zap.config",
+  "zap.lida",
   "responsavel.salvar",
   "responsavel.remover",
   "doador.adicionar",
@@ -518,6 +520,21 @@ export function aplicarAcao(db: Db, c: Corpo) {
         if (!p || p.avisoCadastro) continue;
         p.avisoCadastro = agora;
         registrar(p, "confirmação do cadastro aberta no WhatsApp");
+      }
+      break;
+    }
+
+    case "zap.config": {
+      // Liga/desliga o que o WhatsApp oficial manda sozinho (só vale com as chaves da Meta na Vercel).
+      db.config.zap = { cadastro: c.cadastro === true, lembrete: c.lembrete === true };
+      break;
+    }
+
+    case "zap.lida": {
+      const ids = Array.isArray(c.ids) ? c.ids.filter((x): x is string => typeof x === "string").slice(0, 500) : [];
+      for (const pid of ids) {
+        const p = db.pessoas.find((x) => x.id === pid);
+        for (const r of p?.respostas ?? []) r.lida = true;
       }
       break;
     }

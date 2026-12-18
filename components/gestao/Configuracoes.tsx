@@ -10,6 +10,7 @@ import ConfigMensagens from "./ConfigMensagens";
 import ConfigResponsaveis from "./ConfigResponsaveis";
 import { confirmar } from "./confirmar";
 import Copias from "./Copias";
+import { ConfigZap } from "./zap";
 import { CARONAS_ATIVAS, CIDADE_DE_SAIDA } from "@/lib/campanha";
 
 /** Categorias das configurações (12.42): um menu em vez de uma página longa. */
@@ -19,10 +20,11 @@ const CATEGORIAS: readonly { id: string; nome: string; icone: NomeIcone }[] = [
   { id: "orientacoes", nome: "Orientações", icone: "lista" },
   ...(CARONAS_ATIVAS ? [{ id: "caronas", nome: "Caronas", icone: "carro" as NomeIcone }] : []),
   { id: "mensagens", nome: "Mensagens", icone: "whats" },
+  { id: "whatsapp", nome: "WhatsApp automático", icone: "whats" },
   { id: "equipe", nome: "Responsáveis", icone: "pessoas" },
   { id: "copias", nome: "Cópias de segurança", icone: "copiar" },
 ] as const;
-type Categoria = "dias" | "banco" | "orientacoes" | "caronas" | "mensagens" | "equipe" | "copias";
+type Categoria = "dias" | "banco" | "orientacoes" | "caronas" | "mensagens" | "whatsapp" | "equipe" | "copias";
 const PRAZO_PADRAO: PrazoCarona = { ativo: false, hora: "18h" };
 
 // 12.51: o que foi mexido e não salvo não se perde.
@@ -96,6 +98,7 @@ export default function Configuracoes({
       !igual(antesCfg.prazoCarona ?? PRAZO_PADRAO, prazo) ||
       !igual(antesCfg.limiteCarona ?? LIMITE_VAZIO, limite),
     mensagens: (["assinatura", "modeloLembrete", "modeloMotorista", "modeloPassageiro", "checklistDoacao"] as const).some((k) => !igual(antesCfg[k] ?? "", cfg[k] ?? "")),
+    whatsapp: false,
     equipe: false,
     copias: false,
   };
@@ -167,7 +170,7 @@ export default function Configuracoes({
     setSalvo(ok);
   }
 
-  const ehFormulario = cat !== "equipe" && cat !== "copias";
+  const ehFormulario = cat !== "equipe" && cat !== "copias" && cat !== "whatsapp";
   return (
     <div className="g-config-layout">
       <nav className="g-config-menu" aria-label="Categorias das configurações">
@@ -365,6 +368,7 @@ export default function Configuracoes({
             </div>
           </form>
         )}
+        {cat === "whatsapp" && <ConfigZap db={db} agir={agir} ocupado={ocupado} />}
         {cat === "equipe" && <ConfigResponsaveis db={db} agir={agir} ocupado={ocupado} />}
         {cat === "copias" && <Copias receberDb={receberDb} ocupado={ocupado} />}
       </div>

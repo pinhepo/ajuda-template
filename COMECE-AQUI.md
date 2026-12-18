@@ -139,6 +139,12 @@ Funciona no celular também.
 
 ---
 
+## WhatsApp automático (opcional)
+
+Se quiser que a confirmação do cadastro e o lembrete da véspera saiam **sozinhos**, dá para ligar a API oficial do WhatsApp
+da Meta. É um passo extra, com conta na Meta, e **não é preciso para o site funcionar**: sem ele você manda as mensagens
+pela fila da gestão, com um toque por pessoa. O passo a passo está em [`docs/WHATSAPP-OFICIAL.md`](docs/WHATSAPP-OFICIAL.md).
+
 ## Deu algum problema?
 
 | O que aconteceu | O que fazer |

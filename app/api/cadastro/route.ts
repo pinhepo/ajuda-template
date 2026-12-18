@@ -1,9 +1,10 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { excedeu } from "@/lib/limite";
 import { horaDoMotorista, passageirosDe } from "@/lib/gestao";
 import { alterarDb, gravarRetrato, novoId, validarRetrato } from "@/lib/db";
 import { aceitaCarona, consertar, diasFuturos, diasPublicos, escolherDia, lerVeiculo } from "@/lib/regras";
 import { entrarPessoa } from "@/lib/sessao";
+import { confirmarCadastroAgora } from "@/lib/zap";
 import type { Cidade, Pessoa } from "@/lib/tipos";
 import { lerHorarios, normalizarFone, normalizarHora, primeiroDiaAberto, registrar, SAIDA_PADRAO } from "@/lib/util";
 import { CARONAS_ATIVAS, CIDADE_DE_SAIDA, CIDADE_DO_LOCAL } from "@/lib/campanha";
@@ -246,6 +247,8 @@ export async function POST(req: Request) {
       return NextResponse.json({ jaExiste: true, erro: "Esse WhatsApp já tem cadastro de doação." }, { status: 409 });
     // Só abre a sessão para cadastro novo; quem já existia entra em "Minha doação" pelo caminho normal.
     if (!resultado.atualizado) await entrarPessoa(whatsapp);
+    // WhatsApp oficial (se ligado na gestão): a confirmação sai depois da resposta, sem atrasar o cadastro.
+    if (!resultado.atualizado) after(() => confirmarCadastroAgora(resultado.pessoa.id));
     // 12.52: a confirmação mostra a hora e os lugares que ficaram gravados.
     const pr = resultado.pessoa;
     const diaId = pr.diaMarcado ?? undefined;

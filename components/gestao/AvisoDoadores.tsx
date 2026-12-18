@@ -16,6 +16,7 @@ import {
 import type { Db, Dia } from "@/lib/tipos";
 import { ddmm, linkWhats, mascaraFone, primeiroNome } from "@/lib/util";
 import type { Agir } from "./comum";
+import { EnvioAutomatico } from "./zap";
 
 const fuso = "America/Sao_Paulo";
 const diaCivil = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { timeZone: fuso });
@@ -147,6 +148,15 @@ export default function JanelaAvisoDoadores({
                 {semWhats > 0 && ` · ${semWhats} sem WhatsApp`}
               </span>
             </div>
+
+            {faltam > 0 && (
+              <EnvioAutomatico
+                corpo={{ tipo: "lembrete", diaId: dia.id }}
+                quantos={faltam}
+                rotulo={faltam === 1 ? "Enviar o lembrete pelo WhatsApp oficial" : `Enviar o lembrete para os ${faltam} pelo WhatsApp oficial`}
+                aviso="Cada doador marcado neste dia recebe agora o lembrete com o que levar, sem você abrir o WhatsApp. Quem já foi avisado não recebe de novo."
+              />
+            )}
 
             <div className="g-envio-grade">
               <div className="g-envio-quem">

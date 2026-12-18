@@ -15,6 +15,7 @@ import DialogoPessoa from "./DialogoPessoa";
 import Motoristas from "./Motoristas";
 import Pessoas from "./Pessoas";
 import VisaoGeral from "./VisaoGeral";
+import { ZapContexto } from "./zap";
 import { CARONAS_ATIVAS, EXEMPLO, MARCA } from "@/lib/campanha";
 
 type Aba = "geral" | "dia" | "pessoas" | "motoristas" | "obrigado" | "config"; // "dia" = um dia aberto (sem aba própria: fica dentro de Visão geral)
@@ -29,7 +30,7 @@ const ABAS: { id: Aba; rotulo: string; icone: NomeIcone }[] = [
 /** O que está aberto no diálogo: pessoa existente, nova pessoa ou novo motorista. */
 export type Edicao = Pessoa | "nova" | "motorista" | null;
 
-export default function Painel({ inicial, usuario }: { inicial: Db; usuario: string }) {
+export default function Painel({ inicial, usuario, zapConectado = false }: { inicial: Db; usuario: string; zapConectado?: boolean }) {
   const hoje = useHoje();
   const [db, setDbBruto] = useState(inicial);
   // 12.52: toda troca do banco na tela conta; a atualização automática descarta resposta mais velha que ela.
@@ -151,119 +152,121 @@ export default function Painel({ inicial, usuario }: { inicial: Db; usuario: str
   }
 
   return (
-    <div className="g">
-      <header className="g-topo">
-        <a className="marca" href="/">
-          <i aria-hidden="true" /> {MARCA}
-        </a>
-        <span className="rotulo">Gestão · {usuario}</span>
-        <div className="g-topo-acoes">
-          <span className={`g-estado${ocupado ? " on" : ""}`} aria-live="polite">
-            {ocupado ? "Salvando…" : ""}
-          </span>
-          <button type="button" className="g-link g-topo-hist" onClick={() => setVerHistorico(true)} title="Histórico de mudanças">
-            <Icone nome="relogio" tam={16} /> <span>Histórico</span>
-          </button>
-          <button type="button" className="g-link" onClick={() => chamar()} disabled={ocupado}>
-            Atualizar
-          </button>
-          <button
-            type="button"
-            className="g-link"
-            onClick={async () => {
-              await fetch("/api/gestao/login", { method: "DELETE" });
-              window.location.reload();
-            }}
-          >
-            Sair
-          </button>
-        </div>
-      </header>
+    <ZapContexto.Provider value={{ conectado: zapConectado, receberDb: setDb }}>
+      <div className="g">
+        <header className="g-topo">
+          <a className="marca" href="/">
+            <i aria-hidden="true" /> {MARCA}
+          </a>
+          <span className="rotulo">Gestão · {usuario}</span>
+          <div className="g-topo-acoes">
+            <span className={`g-estado${ocupado ? " on" : ""}`} aria-live="polite">
+              {ocupado ? "Salvando…" : ""}
+            </span>
+            <button type="button" className="g-link g-topo-hist" onClick={() => setVerHistorico(true)} title="Histórico de mudanças">
+              <Icone nome="relogio" tam={16} /> <span>Histórico</span>
+            </button>
+            <button type="button" className="g-link" onClick={() => chamar()} disabled={ocupado}>
+              Atualizar
+            </button>
+            <button
+              type="button"
+              className="g-link"
+              onClick={async () => {
+                await fetch("/api/gestao/login", { method: "DELETE" });
+                window.location.reload();
+              }}
+            >
+              Sair
+            </button>
+          </div>
+        </header>
 
-      <nav className="g-abas" aria-label="Seções da gestão">
-        {ABAS.map((a) => (
-          <button key={a.id} type="button" className={aba === a.id || (a.id === "geral" && aba === "dia") ? "on" : ""} onClick={() => {
-              setFocoMotorista(null);
-              setAba(a.id);
-            }}>
-            <Icone nome={a.icone} tam={18} />
-            <span>{a.rotulo}</span>
-            {a.id === "pessoas" && <em>{db.pessoas.length}</em>}
-            {a.id === "obrigado" && fotosPendentes(db) > 0 && <em title="Fotos para conferir">{fotosPendentes(db)}</em>}
-          </button>
-        ))}
-      </nav>
+        <nav className="g-abas" aria-label="Seções da gestão">
+          {ABAS.map((a) => (
+            <button key={a.id} type="button" className={aba === a.id || (a.id === "geral" && aba === "dia") ? "on" : ""} onClick={() => {
+                setFocoMotorista(null);
+                setAba(a.id);
+              }}>
+              <Icone nome={a.icone} tam={18} />
+              <span>{a.rotulo}</span>
+              {a.id === "pessoas" && <em>{db.pessoas.length}</em>}
+              {a.id === "obrigado" && fotosPendentes(db) > 0 && <em title="Fotos para conferir">{fotosPendentes(db)}</em>}
+            </button>
+          ))}
+        </nav>
 
-      {erro && (
-        <p className="erro g-erro" role="alert">
-          {erro}
-          <button type="button" onClick={() => setErro("")} aria-label="Fechar aviso">
-            ×
-          </button>
-        </p>
-      )}
-
-      <main className="g-corpo">
-        {EXEMPLO && (
-          <p className="g-exemplo" role="note">
-            Este site ainda está com textos de exemplo. Quando terminar de personalizar o arquivo <b>campanha.config.ts</b>, mude <b>exemplo</b> para <b>false</b>.
+        {erro && (
+          <p className="erro g-erro" role="alert">
+            {erro}
+            <button type="button" onClick={() => setErro("")} aria-label="Fechar aviso">
+              ×
+            </button>
           </p>
         )}
-        {aba === "geral" && (
-          <VisaoGeral
-            db={db}
-            hoje={hoje}
-            usuario={usuario}
-            agir={agir}
-            abrirDia={(id) => {
-              setDiaId(id);
-              setAba("dia");
-            }}
-            irConfig={() => setAba("config")}
-          />
-        )}
-        {aba === "dia" && (
-          <DiaADia
-            db={db}
-            hoje={hoje}
-            usuario={usuario}
-            agir={agir}
-            ocupado={ocupado}
-            diaId={diaAtual?.id ?? ""}
-            setDiaId={setDiaId}
-            editar={abrirFicha}
-            irConfig={() => setAba("config")}
-            voltar={() => setAba("geral")}
-          />
-        )}
-        {aba === "pessoas" && <Pessoas db={db} usuario={usuario} agir={agir} ocupado={ocupado} editar={abrirFicha} abrirDia={abrirDia} verCarona={verCarona} verMotorista={verMotorista} />}
-        {aba === "motoristas" && <Motoristas key={focoMotorista ?? ""} db={db} hoje={hoje} usuario={usuario} agir={agir} editar={abrirFicha} abrirDia={abrirDia} verCarona={verCarona} foco={focoMotorista} />}
-        {aba === "obrigado" && (
-          <>
-            <FotosMomento db={db} receberDb={setDb} />
-            <NomesDoadores db={db} agir={agir} ocupado={ocupado} />
-            <Agradecimento db={db} />
-          </>
-        )}
-        {aba === "config" && <Configuracoes db={db} agir={agir} ocupado={ocupado} receberDb={setDb} usuario={usuario} hoje={hoje} />}
-      </main>
 
-      {edicao && (
-        <DialogoPessoa
-          db={db}
-          pessoa={typeof edicao === "string" ? null : edicao}
-          comoMotorista={edicao === "motorista"}
-          diaSugerido={aba === "dia" ? (diaAtual?.id ?? null) : null}
-          ocupado={ocupado}
-          erro={erro}
-          agir={agir}
-          fechar={() => setEdicao(null)}
-          salvar={salvarPessoa}
-          receberDb={setDb}
-        />
-      )}
-      {verHistorico && <HistoricoGeral fechar={() => setVerHistorico(false)} desfazer={desfazer} />}
-      <Avisos feitos={feitos} desfazer={desfazer} fechar={(id) => setFeitos((l) => l.filter((x) => x.id !== id))} />
-    </div>
+        <main className="g-corpo">
+          {EXEMPLO && (
+            <p className="g-exemplo" role="note">
+              Este site ainda está com textos de exemplo. Quando terminar de personalizar o arquivo <b>campanha.config.ts</b>, mude <b>exemplo</b> para <b>false</b>.
+            </p>
+          )}
+          {aba === "geral" && (
+            <VisaoGeral
+              db={db}
+              hoje={hoje}
+              usuario={usuario}
+              agir={agir}
+              abrirDia={(id) => {
+                setDiaId(id);
+                setAba("dia");
+              }}
+              irConfig={() => setAba("config")}
+            />
+          )}
+          {aba === "dia" && (
+            <DiaADia
+              db={db}
+              hoje={hoje}
+              usuario={usuario}
+              agir={agir}
+              ocupado={ocupado}
+              diaId={diaAtual?.id ?? ""}
+              setDiaId={setDiaId}
+              editar={abrirFicha}
+              irConfig={() => setAba("config")}
+              voltar={() => setAba("geral")}
+            />
+          )}
+          {aba === "pessoas" && <Pessoas db={db} usuario={usuario} agir={agir} ocupado={ocupado} editar={abrirFicha} abrirDia={abrirDia} verCarona={verCarona} verMotorista={verMotorista} />}
+          {aba === "motoristas" && <Motoristas key={focoMotorista ?? ""} db={db} hoje={hoje} usuario={usuario} agir={agir} editar={abrirFicha} abrirDia={abrirDia} verCarona={verCarona} foco={focoMotorista} />}
+          {aba === "obrigado" && (
+            <>
+              <FotosMomento db={db} receberDb={setDb} />
+              <NomesDoadores db={db} agir={agir} ocupado={ocupado} />
+              <Agradecimento db={db} />
+            </>
+          )}
+          {aba === "config" && <Configuracoes db={db} agir={agir} ocupado={ocupado} receberDb={setDb} usuario={usuario} hoje={hoje} />}
+        </main>
+
+        {edicao && (
+          <DialogoPessoa
+            db={db}
+            pessoa={typeof edicao === "string" ? null : edicao}
+            comoMotorista={edicao === "motorista"}
+            diaSugerido={aba === "dia" ? (diaAtual?.id ?? null) : null}
+            ocupado={ocupado}
+            erro={erro}
+            agir={agir}
+            fechar={() => setEdicao(null)}
+            salvar={salvarPessoa}
+            receberDb={setDb}
+          />
+        )}
+        {verHistorico && <HistoricoGeral fechar={() => setVerHistorico(false)} desfazer={desfazer} />}
+        <Avisos feitos={feitos} desfazer={desfazer} fechar={(id) => setFeitos((l) => l.filter((x) => x.id !== id))} />
+      </div>
+    </ZapContexto.Provider>
   );
 }

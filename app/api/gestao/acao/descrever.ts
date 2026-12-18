@@ -96,7 +96,10 @@ export function descreverAcao(antes: Db, depois: Db, c: Corpo): string {
     // Só marca que o aviso do dia da doação foi aberto no WhatsApp: não vale um "Desfazer" a cada clique.
     case "aviso.doacao":
     case "aviso.cadastro":
+    case "zap.lida":
       return "";
+    case "zap.config":
+      return `WhatsApp automático: confirmação do cadastro ${depois.config.zap?.cadastro ? "ligada" : "desligada"}, lembrete da véspera ${depois.config.zap?.lembrete ? "ligado" : "desligado"}`;
     default:
       return "Alteração na gestão";
   }

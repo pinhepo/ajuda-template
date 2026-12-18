@@ -84,6 +84,9 @@ No `campanha.config.ts`, mude `exemplo: true` para `exemplo: false` e salve. Com
 - **Agradecimento:** os números da campanha, os nomes de quem já doou (inclusive os que você digita à mão) e os cartões.
 - **Configurações:** dias e metas, informações públicas, orientações, caronas, mensagens de WhatsApp, responsáveis e
   cópias de segurança.
+- **WhatsApp oficial (opcional):** com a API da Meta ligada, a confirmação do cadastro sai **sozinha** assim que a pessoa
+  se cadastra, o lembrete sai na véspera e as respostas aparecem no painel. Sem ligar, tudo continua pela fila manual.
+  Passo a passo em [`docs/WHATSAPP-OFICIAL.md`](docs/WHATSAPP-OFICIAL.md).
 - **Histórico e Desfazer:** tudo o que alguém fez fica registrado, e a maioria das ações pode ser desfeita.
 - **Cópias de segurança** automáticas, com restauração.
 

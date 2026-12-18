@@ -14,6 +14,7 @@ import {
 import type { Db, Pessoa } from "@/lib/tipos";
 import { ddmm, linkWhats, mascaraFone, primeiroNome } from "@/lib/util";
 import type { Agir } from "./comum";
+import { EnvioAutomatico } from "./zap";
 
 const fuso = "America/Sao_Paulo";
 const diaCivil = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { timeZone: fuso });
@@ -158,6 +159,15 @@ export default function JanelaConfirmarCadastros({ db, hoje, usuario, agir, fech
                   Marcar os {todos.length} como já avisados
                 </button>
               </p>
+            )}
+
+            {faltam > 0 && (
+              <EnvioAutomatico
+                corpo={{ tipo: "cadastros", ids: todos.filter((p) => !jaAvisado(p)).map((p) => p.id) }}
+                quantos={faltam}
+                rotulo={faltam === 1 ? "Enviar pelo WhatsApp oficial" : `Enviar os ${faltam} pelo WhatsApp oficial`}
+                aviso="Cada pessoa recebe a mensagem de confirmação do cadastro agora, sem você abrir o WhatsApp. Quem falhar continua na fila."
+              />
             )}
 
             <div className="g-envio-grade">

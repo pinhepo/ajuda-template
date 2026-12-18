@@ -431,7 +431,7 @@ export default function FluxoDoar({ info }: { info: InfoPublica }) {
         <button type="submit" className="botao" disabled={enviando}>
           {ultimo ? (enviando ? "Enviando…" : "Confirmar cadastro") : "Continuar"} <span aria-hidden="true">→</span>
         </button>
-        {ultimo && <p className="nota centro">Seus dados são usados só pela organização da campanha.</p>}
+        {ultimo && <p className="nota centro">Seus dados são usados só pela organização da campanha. Ao confirmar, você aceita receber mensagens da organização no WhatsApp sobre a sua doação (para parar, responda “parar”).</p>}
       </form>
     </main>
   );
